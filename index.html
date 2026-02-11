@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Ahorcado: Híbrido</title>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --glass-bg: rgba(255, 255, 255, 0.95);
+            --primary: #6c5ce7;
+            --secondary: #a29bfe;
+            --accent: #00cec9;
+            --danger: #ff7675;
+            --success: #00b894;
+            --text: #2d3436;
+        }
+
+        * {
+            box-sizing: border-box;
+            touch-action: manipulation;
+        }
+
+        body {
+            font-family: 'Nunito', sans-serif;
+            background: var(--bg-gradient);
+            margin: 0;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            color: var(--text);
+        }
+
+        /* --- Contenedor Principal --- */
+        .app-container {
+            background: var(--glass-bg);
+            width: 95%;
+            max-width: 900px;
+            height: 90vh;
+            border-radius: 24px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            position: relative;
+            transition: all 0.3s ease;
+        }
+
+        /* --- Pantallas --- */
+        .screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.4s ease, transform 0.4s ease;
+            transform: scale(0.95);
+            z-index: 1;
+        }
+
+        .screen.active {
+            opacity: 1;
+            visibility: visible;
+            transform: scale(1);
+            z-index: 2;
+        }
+
+        /* --- Pantalla Setup --- */
+        .setup-box {
+            text-align: center;
+            width: 100%;
+            max-width: 500px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .setup-title {
+            font-size: 2rem;
+            color: var(--primary);
+            margin-bottom: 10px;
+            font-weight: 900;
+        }
+
+        .input-group {
+            position: relative;
+            width: 100%;
+        }
+
+        #secret-input {
+            width: 100%;
+            padding: 15px 50px 15px 20px;
+            font-size: 1.5rem;
+            border: 3px solid #dfe6e9;
+            border-radius: 12px;
+            outline: none;
+            transition: border 0.3s;
+            font-family: 'Nunito', sans-serif;
+            letter-spacing: 2px;
+            text-align: center;
+        }
+
+        #secret-input:focus {
+            border-color: var(--primary);
+        }
+
+        .toggle-visibility {
+            position: absolute;
+            right: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            cursor: pointer;
+            font-size: 1.2rem;
+            color: #b2bec3;
+            background: none;
+            border: none;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.2rem;
+            font-weight: 700;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 10px 20px rgba(108, 92, 231, 0.3);
+            transition: transform 0.2s, box-shadow 0.2s;
+            margin-top: 10px;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 25px rgba(108, 92, 231, 0.4);
+        }
+
+        /* Botón Aleatorio */
+        .btn-random {
+            background: white;
+            color: var(--primary);
+            border: 2px dashed var(--secondary);
+            padding: 10px 20px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: all 0.2s;
+            width: fit-content;
+            margin: 0 auto;
+        }
+
+        .btn-random:hover {
+            background: #f0f3ff;
+            border-color: var(--primary);
+            transform: scale(1.05);
+        }
+
+        .separator {
+            display: flex;
+            align-items: center;
+            text-align: center;
+            color: #b2bec3;
+            font-size: 0.9rem;
+            margin: 5px 0;
+        }
+        .separator::before, .separator::after {
+            content: '';
+            flex: 1;
+            border-bottom: 1px solid #dfe6e9;
+        }
+        .separator:not(:empty)::before { margin-right: .25em; }
+        .separator:not(:empty)::after { margin-left: .25em; }
+
+        /* --- Pantalla de Juego --- */
+        .game-header {
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            padding: 0 10px;
+        }
+
+        .top-btn {
+            background: #dfe6e9;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1.2rem;
+            color: var(--text);
+            transition: background 0.2s;
+        }
+        .top-btn:hover { background: #b2bec3; }
+
+        .game-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            width: 100%;
+            overflow-y: auto;
+        }
+
+        canvas {
+            max-height: 25vh;
+            width: auto;
+            filter: drop-shadow(0 5px 5px rgba(0,0,0,0.1));
+        }
+
+        #word-display {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 8px;
+            margin: 20px 0;
+            padding: 0 10px;
+        }
+
+        .letter-box {
+            width: 40px;
+            height: 50px;
+            border-bottom: 4px solid var(--text);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            font-weight: 900;
+            color: var(--primary);
+            text-transform: uppercase;
+        }
+
+        .letter-box.space {
+            border-bottom: none;
+            width: 20px;
+        }
+
+        .letter-box.revealed {
+            animation: bounceIn 0.5s;
+        }
+
+        /* --- Teclado --- */
+        #keyboard {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 6px;
+            width: 100%;
+            max-width: 700px;
+            padding-bottom: 10px;
+        }
+
+        .key {
+            background: white;
+            border: 1px solid #dfe6e9;
+            border-radius: 8px;
+            min-width: 36px;
+            height: 45px;
+            font-weight: 700;
+            font-size: 1.1rem;
+            cursor: pointer;
+            box-shadow: 0 3px 0 #b2bec3;
+            transition: all 0.1s;
+            color: var(--text);
+            font-family: 'Nunito', sans-serif;
+        }
+
+        .key:active {
+            transform: translateY(3px);
+            box-shadow: none;
+        }
+
+        .key.correct {
+            background: var(--success);
+            color: white;
+            border-color: var(--success);
+            box-shadow: 0 3px 0 #008f72;
+        }
+
+        .key.wrong {
+            background: var(--danger);
+            color: white;
+            border-color: var(--danger);
+            box-shadow: 0 3px 0 #d63031;
+            opacity: 0.6;
+        }
+
+        /* --- Overlay Mensajes --- */
+        #msg-overlay {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(5px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 10;
+            visibility: hidden;
+            opacity: 0;
+            transition: 0.3s;
+        }
+        #msg-overlay.show { visibility: visible; opacity: 1; }
+
+        #msg-title { font-size: 3rem; margin: 0; font-weight: 900; }
+        #msg-subtitle { font-size: 1.2rem; margin: 10px 0 30px 0; color: #636e72; }
+
+        #confetti-canvas {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            pointer-events: none;
+            z-index: 11;
+        }
+
+        @keyframes bounceIn {
+            0% { transform: scale(0); opacity: 0; }
+            60% { transform: scale(1.2); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        @media (min-width: 768px) {
+            .key { min-width: 45px; height: 55px; font-size: 1.3rem; margin: 3px; }
+            .letter-box { width: 50px; height: 60px; font-size: 2.5rem; }
+            canvas { max-height: 35vh; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    
+    <div id="setup-screen" class="screen active">
+        <div class="setup-box">
+            <div class="setup-title">👨‍🏫 Panel del Docente</div>
+            <p style="margin: 0; opacity: 0.7;">Introduce tu palabra o genera una al azar:</p>
+            
+            <div class="input-group">
+                <input type="password" id="secret-input" placeholder="Escribe aquí..." autocomplete="off">
+                <button class="toggle-visibility" id="toggle-vis" title="Ver palabra">👁️</button>
+            </div>
+            
+            <button class="btn-random" onclick="setRandomWord()">
+                🎲 Generar Aleatoria
+            </button>
+            
+            <div class="separator">O</div>
+
+            <div style="color: var(--danger); height: 20px; font-weight: bold;" id="error-msg"></div>
+            
+            <button class="btn-primary" onclick="launchGame()">COMENZAR JUEGO</button>
+        </div>
+        
+        <div style="position: absolute; bottom: 20px;">
+             <button class="top-btn" onclick="toggleFullScreen()" title="Pantalla Completa">⛶ Fullscreen</button>
+        </div>
+    </div>
+
+    <div id="game-screen" class="screen">
+        <div class="game-header">
+            <button class="top-btn" onclick="backToSetup()">⚙️ Configurar</button>
+            <h3 style="margin:0; color:var(--primary)">Ahorcado</h3>
+            <button class="top-btn" onclick="toggleFullScreen()">⛶</button>
+        </div>
+
+        <div class="game-content">
+            <canvas id="hangman-canvas" width="300" height="250"></canvas>
+            <div id="word-display"></div>
+        </div>
+        
+        <div id="keyboard"></div>
+    </div>
+
+    <div id="msg-overlay">
+        <h1 id="msg-title"></h1>
+        <p id="msg-subtitle"></p>
+        <button class="btn-primary" onclick="backToSetup()">Volver a Jugar</button>
+    </div>
+
+    <canvas id="confetti-canvas"></canvas>
+</div>
+
+<script>
+    // --- BANCO DE PALABRAS (Categorías Variadas) ---
+    const wordBank = [
+        "FOTOSINTESIS", "GRAVEDAD", "ECOSISTEMA", "MICROSCOPIO", "GALAXIA", 
+        "RENACIMIENTO", "MESOPOTAMIA", "DEMOCRACIA", "CONTINENTE", "BRUJULA",
+        "METAFORA", "ADJETIVO", "DIPTONGO", "LITERATURA", "ABECEDARIO",
+        "MATEMATICAS", "ALGORITMO", "GEOMETRIA", "TRIANGULO", "MULTIPLICAR",
+        "INTERNET", "TECLADO", "SOFTWARE", "ROBOTICA", "PANTALLA",
+        "BIBLIOTECA", "VACACIONES", "COMPAÑERISMO", "IMAGINACION", "AVENTURA",
+        "ELEFANTE", "DINOSAURIO", "VOLCAN", "OCEANO", "ATMOSFERA",
+        "ORQUESTA", "PINTURA", "ESCULTURA", "MUSEO", "TEATRO",
+        "VELOCIDAD", "ENERGIA", "ELECTRICIDAD", "MAGNETISMO", "LABORATORIO"
+    ];
+
+    // --- AUDIO ---
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    function playTone(freq, type, duration, vol=0.1) {
+        if(audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.value = freq;
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.stop(audioCtx.currentTime + duration);
+    }
+    function soundWin() { playTone(600, 'sine', 0.1); setTimeout(()=>playTone(800, 'sine', 0.2), 100); }
+    function soundError() { playTone(150, 'sawtooth', 0.3); }
+    function soundGameStart() { playTone(400, 'sine', 0.1); playTone(600, 'sine', 0.1); }
+    function soundGrandWin() { [523, 659, 783, 1046, 783, 1046].forEach((f,i) => setTimeout(()=>playTone(f, 'square', 0.2, 0.1), i*100)); }
+
+    // --- VARIABLES ---
+    let secretWord = "";
+    let normalizedSecret = "";
+    let displayWord = [];
+    let mistakes = 0;
+    const maxMistakes = 6;
+    let gameOver = false;
+
+    // --- DOM ---
+    const setupScreen = document.getElementById('setup-screen');
+    const gameScreen = document.getElementById('game-screen');
+    const inputField = document.getElementById('secret-input');
+    const errorMsg = document.getElementById('error-msg');
+    const wordDisplay = document.getElementById('word-display');
+    const keyboard = document.getElementById('keyboard');
+    const canvas = document.getElementById('hangman-canvas');
+    const ctx = canvas.getContext('2d');
+    const msgOverlay = document.getElementById('msg-overlay');
+
+    // --- CANVAS ---
+    function drawHangman(step) {
+        ctx.lineWidth = 4;
+        ctx.lineCap = "round";
+        ctx.strokeStyle = "#2d3436";
+        ctx.beginPath();
+        if(step>=1){ ctx.moveTo(20,230); ctx.lineTo(280,230); ctx.moveTo(60,230); ctx.lineTo(60,20); ctx.moveTo(60,20); ctx.lineTo(160,20); ctx.lineTo(160,50); }
+        if(step>=2){ ctx.moveTo(180,70); ctx.arc(160,70,20,0,Math.PI*2); }
+        if(step>=3){ ctx.moveTo(160,90); ctx.lineTo(160,160); }
+        if(step>=4){ ctx.moveTo(160,100); ctx.lineTo(130,130); }
+        if(step>=5){ ctx.moveTo(160,100); ctx.lineTo(190,130); }
+        if(step>=6){ ctx.moveTo(160,160); ctx.lineTo(130,200); ctx.moveTo(160,160); ctx.lineTo(190,200); ctx.moveTo(153,65); ctx.lineTo(157,71); ctx.moveTo(157,65); ctx.lineTo(153,71); ctx.moveTo(163,65); ctx.lineTo(167,71); ctx.moveTo(167,65); ctx.lineTo(163,71); }
+        ctx.stroke();
+    }
+    function clearCanvas() { ctx.clearRect(0,0, canvas.width, canvas.height); }
+
+    // --- LOGICA ---
+    document.getElementById('toggle-vis').addEventListener('click', () => {
+        const type = inputField.getAttribute('type') === 'password' ? 'text' : 'password';
+        inputField.setAttribute('type', type);
+    });
+
+    // Función nueva para palabra aleatoria
+    function setRandomWord() {
+        const random = wordBank[Math.floor(Math.random() * wordBank.length)];
+        inputField.value = random;
+        errorMsg.innerText = "¡Palabra cargada! Pulsa el ojo para verla.";
+        errorMsg.style.color = "var(--success)";
+        // Animación simple
+        inputField.style.borderColor = "var(--secondary)";
+        setTimeout(() => inputField.style.borderColor = "#dfe6e9", 300);
+    }
+
+    function launchGame() {
+        const rawText = inputField.value.trim().toUpperCase();
+        if (!rawText) { errorMsg.innerText = "¡Escribe algo o usa el dado!"; errorMsg.style.color = "var(--danger)"; return; }
+        if (!/^[A-ZÑÁÉÍÓÚ\s]+$/i.test(rawText)) { errorMsg.innerText = "Solo letras y espacios."; errorMsg.style.color = "var(--danger)"; return; }
+
+        secretWord = rawText;
+        normalizedSecret = secretWord.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+        mistakes = 0;
+        gameOver = false;
+        errorMsg.innerText = "";
+        
+        setupScreen.classList.remove('active');
+        gameScreen.classList.add('active');
+        msgOverlay.classList.remove('show');
+        stopConfetti();
+        soundGameStart();
+        clearCanvas();
+        drawHangman(0);
+        initBoard();
+        initKeyboard();
+    }
+
+    function backToSetup() {
+        gameScreen.classList.remove('active');
+        setupScreen.classList.add('active');
+        msgOverlay.classList.remove('show');
+        inputField.value = ""; 
+        errorMsg.innerText = ""; // Limpiar mensajes
+        stopConfetti();
+    }
+
+    function initBoard() {
+        wordDisplay.innerHTML = "";
+        displayWord = [];
+        for(let i=0; i<secretWord.length; i++) {
+            const char = secretWord[i];
+            const div = document.createElement('div');
+            div.classList.add('letter-box');
+            if (char === " ") { div.classList.add('space'); div.innerHTML = "&nbsp;"; displayWord.push(" "); }
+            else { div.innerText = ""; displayWord.push(null); }
+            div.id = `letter-${i}`;
+            wordDisplay.appendChild(div);
+        }
+    }
+
+    function initKeyboard() {
+        keyboard.innerHTML = "";
+        const keys = "ABCDEFGHIJKLMNÑOPQRSTUVWXYZ";
+        keys.split("").forEach(k => {
+            const btn = document.createElement('button');
+            btn.textContent = k;
+            btn.classList.add('key');
+            btn.dataset.key = k;
+            btn.onclick = () => handleGuess(k, btn);
+            keyboard.appendChild(btn);
+        });
+    }
+
+    function handleGuess(char, btn) {
+        if(gameOver || btn.disabled) return;
+        btn.disabled = true;
+        if (normalizedSecret.includes(char)) {
+            btn.classList.add('correct');
+            soundWin();
+            revealLetters(char);
+        } else {
+            btn.classList.add('wrong');
+            soundError();
+            mistakes++;
+            drawHangman(mistakes);
+            if (mistakes >= maxMistakes) endGame(false);
+        }
+    }
+
+    function revealLetters(char) {
+        let completed = true;
+        for (let i = 0; i < normalizedSecret.length; i++) {
+            if (normalizedSecret[i] === char) {
+                const slot = document.getElementById(`letter-${i}`);
+                slot.innerText = secretWord[i];
+                slot.classList.add('revealed');
+                displayWord[i] = secretWord[i];
+            }
+            if (displayWord[i] === null) completed = false;
+        }
+        if (completed) endGame(true);
+    }
+
+    function endGame(win) {
+        gameOver = true;
+        setTimeout(() => {
+            const title = document.getElementById('msg-title');
+            const sub = document.getElementById('msg-subtitle');
+            if(win) {
+                title.innerText = "¡EXCELENTE!"; title.style.color = "var(--success)";
+                sub.innerHTML = "Has descubierto la palabra";
+                soundGrandWin(); startConfetti();
+            } else {
+                title.innerText = "¡OH NO!"; title.style.color = "var(--danger)";
+                sub.innerHTML = `La palabra era: <b>${secretWord}</b>`;
+                for(let i=0; i<secretWord.length; i++) {
+                    const slot = document.getElementById(`letter-${i}`);
+                    if(!slot.innerText) { slot.innerText = secretWord[i]; slot.style.color = "var(--danger)"; }
+                }
+            }
+            msgOverlay.classList.add('show');
+        }, 500);
+    }
+
+    function toggleFullScreen() {
+        if (!document.fullscreenElement) document.documentElement.requestFullscreen();
+        else if (document.exitFullscreen) document.exitFullscreen();
+    }
+
+    document.addEventListener('keydown', (e) => {
+        if (!gameScreen.classList.contains('active')) return;
+        const key = e.key.toUpperCase();
+        if (/^[A-ZÑ]$/.test(key)) {
+            const btn = document.querySelector(`.key[data-key="${key}"]`);
+            if (btn && !btn.disabled) btn.click();
+        }
+    });
+
+    // --- CONFETI ---
+    const confettiCtx = document.getElementById('confetti-canvas').getContext('2d');
+    let confettiActive = false;
+    let particles = [];
+    function startConfetti() {
+        confettiActive = true; particles = [];
+        const canvasC = document.getElementById('confetti-canvas');
+        canvasC.width = window.innerWidth; canvasC.height = window.innerHeight;
+        for(let i=0; i<100; i++) {
+            particles.push({
+                x: Math.random() * canvasC.width, y: Math.random() * canvasC.height - canvasC.height,
+                color: `hsl(${Math.random()*360}, 100%, 50%)`, size: Math.random() * 10 + 5,
+                speedY: Math.random() * 3 + 2, speedX: Math.random() * 2 - 1
+            });
+        }
+        requestAnimationFrame(loopConfetti);
+    }
+    function stopConfetti() { confettiActive = false; confettiCtx.clearRect(0,0, confettiCtx.canvas.width, confettiCtx.canvas.height); }
+    function loopConfetti() {
+        if(!confettiActive) return;
+        confettiCtx.clearRect(0,0, confettiCtx.canvas.width, confettiCtx.canvas.height);
+        particles.forEach(p => {
+            confettiCtx.fillStyle = p.color; confettiCtx.fillRect(p.x, p.y, p.size, p.size);
+            p.y += p.speedY; p.x += p.speedX;
+            if(p.y > confettiCtx.canvas.height) p.y = -10;
+        });
+        requestAnimationFrame(loopConfetti);
+    }
+    window.addEventListener('resize', () => {
+        document.getElementById('confetti-canvas').width = window.innerWidth;
+        document.getElementById('confetti-canvas').height = window.innerHeight;
+    });
+</script>
+</body>
+</html>
